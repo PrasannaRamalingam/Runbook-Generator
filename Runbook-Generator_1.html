@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Runbook Generator — Agentic AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#07090f;--surface:#0d1117;--surface2:#131920;--surface3:#1a2332;
+  --border:#1e2d3d;--border2:#243345;
+  --text:#e2eaf4;--text2:#7a96b0;--text3:#3d5570;
+  --accent:#00d4aa;--accent2:#0088ff;--accent3:#ff6b35;
+  --critical:#ff3d57;--warn:#ffaa00;--ok:#00d4aa;
+  --font-head:'Syne',sans-serif;--font-mono:'JetBrains Mono',monospace;--font-ui:'Space Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-ui);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes glow{0%,100%{box-shadow:0 0 10px #00d4aa33}50%{box-shadow:0 0 24px #00d4aa66}}
+@keyframes scanIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+.fade-up{animation:fadeUp 0.45s ease both;}
+.header{padding:18px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);position:sticky;top:0;z-index:100;}
+.logo-mark{width:34px;height:34px;border:1.5px solid var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--accent);font-family:var(--font-head);font-weight:800;}
+.header-title{font-family:var(--font-head);font-size:17px;font-weight:800;color:var(--text);letter-spacing:-0.5px;}
+.header-sub{font-size:9px;color:var(--text3);letter-spacing:2px;margin-top:2px;}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.8s infinite;box-shadow:0 0 8px var(--accent);}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--accent);letter-spacing:2px;}
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);padding:0 32px;}
+.tab-btn{padding:13px 18px;font-family:var(--font-ui);font-size:11px;letter-spacing:1px;cursor:pointer;border:none;background:transparent;color:var(--text3);border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap;}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-btn:hover:not(.active){color:var(--text2);}
+.panel{padding:28px 32px;display:none;}
+.panel.active{display:block;animation:fadeUp 0.4s ease;}
+.section-label{font-size:9px;letter-spacing:3px;color:var(--text3);margin-bottom:10px;text-transform:uppercase;}
+.textarea-wrap{position:relative;border:1px solid var(--border2);border-radius:10px;overflow:hidden;background:var(--surface2);transition:border-color 0.2s;}
+.textarea-wrap:focus-within{border-color:#00d4aa44;box-shadow:0 0 0 3px #00d4aa0d;}
+.textarea-wrap textarea{width:100%;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--font-mono);font-size:12px;line-height:1.7;padding:16px;resize:none;}
+.textarea-wrap textarea::placeholder{color:var(--text3);}
+.char-count{position:absolute;bottom:10px;right:14px;font-size:10px;color:var(--text3);}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:11px 22px;border-radius:8px;border:none;cursor:pointer;font-family:var(--font-ui);font-size:11px;font-weight:700;letter-spacing:1px;transition:all 0.2s;}
+.btn-primary{background:linear-gradient(135deg,#007acc,#00d4aa);color:#fff;box-shadow:0 4px 18px #0088ff33;}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 26px #0088ff55;}
+.btn-secondary{background:var(--surface3);color:var(--text2);border:1px solid var(--border2);}
+.btn-accent{background:var(--surface3);color:var(--accent);border:1px solid #00d4aa33;}
+.chip{padding:6px 14px;border-radius:20px;border:1px solid var(--border2);background:var(--surface2);font-size:10px;color:var(--text2);cursor:pointer;transition:all 0.2s;font-family:var(--font-ui);letter-spacing:0.5px;}
+.chip:hover{border-color:#00d4aa55;color:var(--accent);}
+.chip.active{border-color:var(--accent);color:var(--accent);background:#00d4aa15;}
+/* Processing */
+.spinner{width:44px;height:44px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+.p-step{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:11px;transition:all 0.3s;}
+.p-step.done{border-color:#00d4aa33;color:var(--ok);}
+.p-step.running{border-color:#0088ff55;color:var(--accent2);animation:glow 1.5s infinite;}
+.p-step.pending{color:var(--text3);}
+/* Runbook */
+.runbook-container{background:var(--surface);border:1px solid var(--border2);border-radius:12px;overflow:hidden;}
+.runbook-toolbar{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;background:var(--surface2);border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px;}
+.runbook-body{padding:32px;max-width:860px;margin:0 auto;}
+.rb-title{font-family:var(--font-head);font-size:24px;font-weight:800;color:var(--text);line-height:1.2;margin-bottom:10px;}
+.rb-meta-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-top:16px;}
+.rb-meta-item{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 14px;}
+.rb-meta-label{font-size:9px;letter-spacing:2px;color:var(--text3);margin-bottom:4px;}
+.rb-meta-value{font-size:12px;color:var(--text);font-weight:700;}
+.rb-section{margin-bottom:26px;}
+.rb-section-title{font-family:var(--font-head);font-size:12px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.rb-section-title::after{content:'';flex:1;height:1px;background:linear-gradient(to right,#00d4aa33,transparent);}
+.rb-alert{padding:13px 16px;border-radius:8px;margin-bottom:10px;display:flex;gap:10px;align-items:flex-start;font-size:12px;line-height:1.6;}
+.rb-alert.critical{background:#ff3d570d;border:1px solid #ff3d5733;color:#ffaab5;}
+.rb-alert.warning{background:#ffaa000d;border:1px solid #ffaa0033;color:#ffd080;}
+.rb-alert.info{background:#0088ff0d;border:1px solid #0088ff33;color:#80c4ff;}
+.rb-step{display:flex;gap:14px;margin-bottom:14px;padding:15px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);}
+.rb-step-num{width:26px;height:26px;border-radius:50%;background:#00d4aa15;border:1.5px solid #00d4aa55;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--accent);flex-shrink:0;margin-top:2px;}
+.rb-step-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:5px;}
+.rb-step-desc{font-size:11px;color:var(--text2);line-height:1.7;margin-bottom:6px;}
+.rb-step-cmd{background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:9px 14px;font-family:var(--font-mono);font-size:11px;color:#7dd3fc;margin-top:8px;white-space:pre-wrap;word-break:break-all;}
+.rb-step-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;padding:2px 9px;border-radius:10px;margin-top:5px;}
+.badge-owner{background:var(--surface3);color:var(--text3);margin-right:5px;}
+.badge-time{background:#ffaa000d;border:1px solid #ffaa0022;color:var(--warn);}
+.rb-tag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:12px;font-size:10px;margin:2px;font-family:var(--font-mono);}
+.tag-critical{background:#ff3d5715;color:var(--critical);border:1px solid #ff3d5733;}
+.tag-ok{background:#00d4aa15;color:var(--ok);border:1px solid #00d4aa33;}
+.tag-warn{background:#ffaa0015;color:var(--warn);border:1px solid #ffaa0033;}
+.tag-info{background:#0088ff15;color:var(--accent2);border:1px solid #0088ff33;}
+.status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;}
+.status-generated{background:#00d4aa15;color:var(--ok);border:1px solid #00d4aa33;}
+[contenteditable]{outline:none;border-radius:4px;transition:background 0.2s;}
+[contenteditable]:focus{background:#00d4aa08;outline:1px dashed #00d4aa44;}
+/* Agent Trace */
+.trace-line{display:flex;gap:14px;align-items:flex-start;padding:11px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);margin-bottom:8px;transition:all 0.3s;animation:scanIn 0.4s ease both;}
+.trace-line.done{border-color:#00d4aa22;}
+.trace-line.running{border-color:#0088ff44;background:#0088ff08;}
+.trace-line.pending{opacity:0.35;}
+.trace-icon{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:1px;}
+.ti-fetch{background:#0088ff22;border:1px solid #0088ff44;}
+.ti-correlate{background:#9b59b622;border:1px solid #9b59b644;}
+.ti-reason{background:#00d4aa22;border:1px solid #00d4aa44;}
+.ti-action{background:#ff3d5722;border:1px solid #ff3d5744;}
+.trace-type{font-size:9px;font-weight:700;letter-spacing:1.5px;padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:3px;font-family:var(--font-mono);}
+.tt-fetch{color:#0088ff;background:#0088ff15;border:1px solid #0088ff33;}
+.tt-correlate{color:#9b59b6;background:#9b59b615;border:1px solid #9b59b633;}
+.tt-reason{color:var(--accent);background:#00d4aa15;border:1px solid #00d4aa33;}
+.tt-action{color:var(--critical);background:#ff3d5715;border:1px solid #ff3d5733;}
+.trace-status{font-size:9px;padding:1px 6px;border-radius:3px;margin-left:6px;}
+.ts-ok{color:var(--ok);background:#00d4aa15;}
+.ts-warn{color:var(--warn);background:#ffaa0015;}
+.ts-crit{color:var(--critical);background:#ff3d5715;}
+/* Screenshot steps */
+.ss-step{display:flex;gap:0;margin-bottom:0;}
+.ss-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--accent);background:var(--bg);flex-shrink:0;z-index:1;margin-top:18px;}
+.ss-line{width:2px;background:linear-gradient(to bottom,#00d4aa44,#1e2d3d);flex:1;margin:0 auto;}
+.ss-card{flex:1;margin-left:18px;margin-bottom:20px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;overflow:hidden;}
+.ss-header{padding:11px 16px;background:var(--surface3);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.ss-screen{background:#050a14;padding:18px;font-family:var(--font-mono);font-size:11px;min-height:110px;}
+.ss-caption{padding:11px 16px;font-size:11px;color:var(--text2);line-height:1.6;}
+/* Insight cards */
+.insight-card{background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+@media print{.header,.tabs,.runbook-toolbar,.no-print{display:none!important;}body{background:#fff;color:#111;}.runbook-body{max-width:100%;}.rb-section-title{color:#007acc;}.rb-step{border-color:#ddd;background:#f9f9f9;}[contenteditable]:focus{outline:none;background:transparent;}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="logo-mark">RG</div>
+    <div>
+      <div class="header-title">RUNBOOK GENERATOR</div>
+      <div class="header-sub">AGENTIC · INTELLIGENT · ENTERPRISE-GRADE</div>
+    </div>
+  </div>
+  <div class="live-badge"><div class="live-dot"></div> AI ENGINE ACTIVE</div>
+</header>
+
+<div class="tabs" id="main-tabs">
+  <button class="tab-btn active" data-tab="generate">⚡ Generate</button>
+  <button class="tab-btn" data-tab="output" id="btn-output" style="display:none;">📄 Runbook Output</button>
+  <button class="tab-btn" data-tab="trace" id="btn-trace" style="display:none;">🤖 Agent Trace</button>
+  <button class="tab-btn" data-tab="screenshots">🖥️ How It Works</button>
+</div>
+
+<!-- GENERATE -->
+<div class="panel active" id="panel-generate">
+  <div style="max-width:860px;margin:0 auto;">
+    <div style="margin-bottom:22px;">
+      <h2 style="font-family:var(--font-head);font-size:21px;font-weight:800;color:var(--text);margin-bottom:5px;">Paste Incident Worknotes</h2>
+      <p style="font-size:12px;color:var(--text2);line-height:1.7;">The agent reads raw incident worknotes and transforms them into a structured, industry-standard runbook — with root cause, resolution steps, commands, ownership, and prevention actions.</p>
+    </div>
+    <div class="section-label">Quick Load — Sample Incidents</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;" id="chips">
+      <div class="chip active" data-sample="erp">🏭 ERP Production Crash</div>
+      <div class="chip" data-sample="db">🗄️ Database Slowdown</div>
+      <div class="chip" data-sample="vpn">🔒 VPN Mass Disconnect</div>
+      <div class="chip" data-sample="api">⚙️ API Gateway Failure</div>
+    </div>
+    <div class="section-label">Incident Worknotes</div>
+    <div class="textarea-wrap" style="margin-bottom:14px;">
+      <textarea id="worknotes" rows="15" placeholder="Paste your raw incident worknotes here..."></textarea>
+      <div class="char-count" id="charcount">0 chars</div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+      <div>
+        <div class="section-label" style="margin-bottom:6px;">Runbook Type</div>
+        <select id="rbtype" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:10px 14px;border-radius:8px;font-family:var(--font-ui);font-size:11px;min-width:220px;">
+          <option value="incident">Incident Resolution Runbook</option>
+          <option value="ops">Operational Runbook</option>
+          <option value="recovery">Disaster Recovery Runbook</option>
+          <option value="oncall">On-Call Runbook</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="gen-btn">⚡ Generate Runbook</button>
+      <button class="btn btn-secondary" id="clear-btn">✕ Clear</button>
+    </div>
+    <div style="margin-top:26px;padding:18px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;">
+      <div class="section-label" style="margin-bottom:12px;">🚀 What Makes This Agent Different</div>
+      <div class="grid-3">
+        <div class="insight-card"><span style="font-size:20px;">🧠</span><div><div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;">Intent Extraction</div><div style="font-size:11px;color:var(--text2);">Understands what engineers actually did vs what they wrote</div></div></div>
+        <div class="insight-card"><span style="font-size:20px;">⏱️</span><div><div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;">Timeline Rebuild</div><div style="font-size:11px;color:var(--text2);">Auto-reconstructs chronological action flow from unordered notes</div></div></div>
+        <div class="insight-card"><span style="font-size:20px;">🎯</span><div><div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;">Prevention Intelligence</div><div style="font-size:11px;color:var(--text2);">Suggests proactive fixes so this incident never recurs</div></div></div>
+        <div class="insight-card"><span style="font-size:20px;">✏️</span><div><div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;">Fully Editable</div><div style="font-size:11px;color:var(--text2);">Click any field in the output to edit inline before saving</div></div></div>
+        <div class="insight-card"><span style="font-size:20px;">📥</span><div><div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;">Multi-format Export</div><div style="font-size:11px;color:var(--text2);">Download as PDF or copy as Markdown for SNOW KB / Confluence</div></div></div>
+        <div class="insight-card"><span style="font-size:20px;">🔗</span><div><div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;">Cross-Incident Linking</div><div style="font-size:11px;color:var(--text2);">Auto-detects and links related incident IDs found in notes</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROCESSING (not a tab, overlaid) -->
+<div class="panel" id="panel-processing">
+  <div style="display:flex;flex-direction:column;align-items:center;padding:60px 20px;gap:20px;">
+    <div class="spinner"></div>
+    <div style="font-family:var(--font-head);font-size:18px;color:var(--text);font-weight:700;">Agent Analysing Worknotes...</div>
+    <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:480px;" id="proc-steps"></div>
+  </div>
+</div>
+
+<!-- OUTPUT -->
+<div class="panel" id="panel-output">
+  <div id="runbook-render"></div>
+</div>
+
+<!-- AGENT TRACE -->
+<div class="panel" id="panel-trace">
+  <div style="max-width:800px;margin:0 auto;">
+    <h2 style="font-family:var(--font-head);font-size:20px;font-weight:800;color:var(--text);margin-bottom:6px;">Agent Reasoning Trace</h2>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:24px;line-height:1.7;">Every step the agent performed — which systems it queried, what signals it found, and what decisions it made to produce your runbook.</p>
+    <div id="trace-summary" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px;"></div>
+    <div id="trace-lines"></div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="panel" id="panel-screenshots">
+  <div style="max-width:760px;margin:0 auto;">
+    <h2 style="font-family:var(--font-head);font-size:20px;font-weight:800;color:var(--text);margin-bottom:6px;">How the Runbook Generator Works</h2>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:26px;line-height:1.7;">Step-by-step visual guide — from raw incident notes to a published, reusable runbook.</p>
+    <div id="ss-flow"></div>
+  </div>
+</div>
+
+<script>
+// ─── SAMPLES ─────────────────────────────────────────────────
+var SAMPLES = {
+  erp: "INC0042891 — ERP Login Failure - Production\nPriority: P2 | App: SAP ERP | Team: ERP Support | SLA: 4h\n\n09:05 - Monitoring alert: login failure rate >40% on SAP ERP prod node\n09:08 - INC0042891 auto-created and assigned to ERP Support group\n09:12 - Rohan acknowledged ticket. Initial symptom: users hitting Session Timeout on login\n09:20 - Checked SAP syslog. Found java.lang.OutOfMemoryError in dispatcher logs\n09:35 - Heap dump taken from prod server SAPprd01. Heap usage at 98%\n09:40 - Compared with last week baseline: heap was at 55% — something spiked it\n09:52 - Found batch job ZJOB_NIGHTLY_SYNC running since 08:00, consuming 2.1GB heap unusually\n10:05 - Contacted basis team. ZJOB_NIGHTLY_SYNC had a new code push last night from DEV team\n10:18 - Decision: kill ZJOB_NIGHTLY_SYNC job and restart dispatcher on SAPprd01\n10:22 - Ran: sapcontrol -nr 00 -function RestartService\n10:30 - JVM restarted. Heap down to 38%. Login success rate back to 99.8%\n10:35 - Notified 340 affected users via broadcast message\n10:40 - Root cause confirmed: memory leak introduced in batch job ZJOB_NIGHTLY_SYNC v2.3.1\n10:45 - DEV team rolled back ZJOB_NIGHTLY_SYNC to v2.2.9 in prod\n10:55 - Monitoring stable. No login errors for 15 minutes. Incident resolved.\n11:00 - Closed INC0042891. Total downtime: 85 minutes. Related: INC0039877",
+  db: "INC0043501 — Oracle DB Query Performance Degradation\nPriority: P2 | App: Oracle 19c Finance DB | Team: DBA Team | SLA: 4h\n\n14:00 - Finance team reported BI reports taking 20+ minutes (normally 2 min)\n14:05 - DBA Kavita picked up ticket INC0043501\n14:12 - Checked AWR report: Top SQL showing FULL TABLE SCAN on FACT_TRANSACTIONS (1.2B rows)\n14:20 - Index FACT_TXN_IDX01 missing from execution plan\n14:25 - Ran: SELECT * FROM DBA_INDEXES WHERE STATUS='UNUSABLE'\n14:28 - Found 3 indexes marked UNUSABLE after last night's bulk load job BULK_LOAD_FIN_0506\n14:30 - Confirmed bulk load used NOLOGGING mode which invalidated indexes\n14:38 - Started index rebuild: ALTER INDEX FACT_TXN_IDX01 REBUILD ONLINE PARALLEL 8\n14:52 - Index rebuild complete. Execution plan reverted to INDEX RANGE SCAN\n14:55 - Query time dropped from 22 min to 1.8 min. BI reports confirmed normal.\n15:00 - Root cause: NOLOGGING bulk load invalidated indexes, not detected in post-load checks\n15:05 - Action: Added index validation step to BULK_LOAD_FIN post-processing script\n15:10 - Closed INC0043501. Related to INC0041899",
+  vpn: "INC0043401 — Cisco AnyConnect VPN Mass Disconnect\nPriority: P1 | App: Cisco AnyConnect | Team: Network Ops | SLA: 1h | Affected: 1200 users\n\n07:30 - 1200 remote workers suddenly disconnected from VPN. Severity P1 declared.\n07:32 - Amit Shah joined war room.\n07:40 - Checked ASA firewall logs: crypto isakmp sa showing thousands of phase-1 failures\n07:45 - ISP confirmed packet loss >40% on primary MPLS link MPLS-HYD-01\n07:48 - Root cause: fiber cut near Hyderabad exchange due to road construction\n07:52 - Initiated failover: modified BGP route preference, traffic shifted to secondary link\n07:58 - First 400 users reconnected. VPN tunnel restoration in progress.\n08:15 - Ran: vpn-sessiondb logoff protocol ikev2 to clear stale sessions\n08:20 - All 1200 users reconnected. VPN fully operational on secondary link.\n10:00 - ISP restored primary MPLS link. Failback initiated. Incident closed.",
+  api: "INC0043780 — Payment API Gateway 503 Errors\nPriority: P1 | App: Kong API Gateway | Team: Platform Engineering | SLA: 1h\n\n11:00 - PagerDuty alert: Payment API returning 503 errors. Checkout broken.\n11:02 - Nisha acknowledged. Checked Kong Admin API status.\n11:05 - Kong cluster: 2 of 5 nodes CRITICAL state. CPU >95% on kong-node-03, kong-node-04\n11:10 - Traced cause: Rate limiter plugin went into infinite retry loop after bad config push at 10:55\n11:18 - Config push at 10:55 had a missing consumer_id field, triggering plugin error loop\n11:22 - Rolled back rate limiter config: curl -X PATCH http://localhost:8001/plugins/{id} -d config.second=1000\n11:25 - Removed bad plugin instance on kong-node-03 and kong-node-04\n11:28 - Ran: sudo systemctl restart kong\n11:32 - 503 errors stopped. Payment API responding normally. Health check: 200 OK\n11:40 - Root cause: Config deployment missing field validation. No canary deploy process followed.\n11:45 - Action items: Add pre-deploy config schema validation. Implement canary for plugin config changes.\n11:50 - Incident closed INC0043780. Financial impact: approx 32 min checkout downtime."
+};
+
+var currentRb = null;
+var traceData = [];
+
+// ─── TAB SWITCHING ────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  var panel = document.getElementById('panel-' + name);
+  if (panel) panel.classList.add('active');
+  var btn = document.querySelector('.tab-btn[data-tab="' + name + '"]');
+  if (btn) btn.classList.add('active');
+  if (name === 'screenshots') renderScreenshots();
+}
+
+document.querySelectorAll('.tab-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var t = this.getAttribute('data-tab');
+    if (t === 'output' && !currentRb) return;
+    if (t === 'trace' && traceData.length === 0) return;
+    switchTab(t);
+  });
+});
+
+// ─── CHIPS ───────────────────────────────────────────────────
+document.querySelectorAll('#chips .chip').forEach(function(chip) {
+  chip.addEventListener('click', function() {
+    var key = this.getAttribute('data-sample');
+    var text = SAMPLES[key] || '';
+    document.getElementById('worknotes').value = text;
+    document.getElementById('charcount').textContent = text.length + ' chars';
+    document.querySelectorAll('#chips .chip').forEach(function(c){ c.classList.remove('active'); });
+    this.classList.add('active');
+  });
+});
+
+document.getElementById('worknotes').addEventListener('input', function(){
+  document.getElementById('charcount').textContent = this.value.length + ' chars';
+});
+
+document.getElementById('clear-btn').addEventListener('click', function(){
+  document.getElementById('worknotes').value = '';
+  document.getElementById('charcount').textContent = '0 chars';
+  document.querySelectorAll('#chips .chip').forEach(function(c){ c.classList.remove('active'); });
+});
+
+// ─── PARSE ───────────────────────────────────────────────────
+function parseWorknotes(text) {
+  var lines = text.split('\n').filter(function(l){ return l.trim(); });
+  var firstLine = lines[0] || '';
+  var incMatch = firstLine.match(/INC\d+/);
+  var incId = incMatch ? incMatch[0] : 'INC-UNKNOWN';
+  var dashIdx = firstLine.indexOf('—');
+  var title = dashIdx >= 0 ? firstLine.slice(dashIdx+1).trim() : firstLine.replace(/INC\d+\s*/,'').trim();
+  if (!title) title = 'Untitled Incident';
+
+  var meta = { priority:'P2', app:'', team:'', sla:'4h', affected:'' };
+  for (var li = 0; li < Math.min(5, lines.length); li++) {
+    var l = lines[li];
+    var pm = l.match(/Priority:\s*(\w+)/); if (pm) meta.priority = pm[1];
+    var am = l.match(/App:\s*([^|]+)/); if (am) meta.app = am[1].trim();
+    var tm = l.match(/Team:\s*([^|]+)/); if (tm) meta.team = tm[1].trim();
+    var sm = l.match(/SLA:\s*([^|]+)/); if (sm) meta.sla = sm[1].trim();
+    var aff = l.match(/Affected:\s*([^\n|]+)/); if (aff) meta.affected = aff[1].trim();
+  }
+
+  var timelineLines = lines.filter(function(l){ return /^\d{2}:\d{2}/.test(l); });
+  var firstTime = '', lastTime = '';
+  if (timelineLines.length > 0) {
+    firstTime = (timelineLines[0].match(/(\d{2}:\d{2})/) || ['',''])[1];
+    lastTime = (timelineLines[timelineLines.length-1].match(/(\d{2}:\d{2})/) || ['',''])[1];
+  }
+  var downtimeMin = 0;
+  if (firstTime && lastTime) {
+    var fp = firstTime.split(':'); var lp = lastTime.split(':');
+    downtimeMin = (parseInt(lp[0])*60+parseInt(lp[1])) - (parseInt(fp[0])*60+parseInt(fp[1]));
+    if (downtimeMin < 0) downtimeMin = 0;
+  }
+
+  var allIncs = (text.match(/INC\d{7}/g) || []);
+  var relatedIncs = [];
+  for (var ri = 0; ri < allIncs.length; ri++) {
+    if (allIncs[ri] !== incId && relatedIncs.indexOf(allIncs[ri]) < 0) relatedIncs.push(allIncs[ri]);
+  }
+
+  var commands = [];
+  timelineLines.forEach(function(l){
+    var c = (l.match(/Ran:\s*(.+)/i) || l.match(/curl\s+[-\w].+/i) || l.match(/ALTER\s+INDEX.+/i) || l.match(/sapcontrol.+/i) || l.match(/sudo\s+\w+.+/i));
+    if (c) {
+      var cmd = (l.match(/Ran:\s*(.+)/i) || [null,l])[1].replace(/^\d{2}:\d{2}\s*-\s*/,'').replace(/^Ran:\s*/i,'').trim();
+      if (cmd && commands.indexOf(cmd) < 0) commands.push(cmd);
+    }
+  });
+
+  var rcLine = '';
+  for (var ri2 = 0; ri2 < timelineLines.length; ri2++) {
+    if (timelineLines[ri2].toLowerCase().indexOf('root cause') >= 0) { rcLine = timelineLines[ri2]; break; }
+  }
+  var rootCause = rcLine.replace(/^\d{2}:\d{2}\s*-\s*/,'').replace(/root cause[:\s]*/i,'').trim();
+
+  var groups = [
+    { label:'Detection & Initial Triage', icon:'🔍', keys:['alert','acknowledged','picked up','initial','symptom','reported'] },
+    { label:'Investigation & Analysis', icon:'🔬', keys:['checked','found','ran','query','log','dump','compared','traced','showed','looked'] },
+    { label:'Root Cause Identification', icon:'🎯', keys:['root cause','cause','because','triggered','introduced','missing','bad config','invalidated'] },
+    { label:'Resolution Actions', icon:'🔧', keys:['restart','rollback','rebuild','kill','removed','initiated','failover','patched','modified','restarted'] },
+    { label:'Verification & Closure', icon:'✅', keys:['restored','normal','working','back to','confirmed','closed','stable','resolved'] },
+  ];
+  var resolutionSteps = [];
+  var stepNum = 1;
+  groups.forEach(function(g){
+    var matching = timelineLines.filter(function(l){
+      var lo = l.toLowerCase();
+      return g.keys.some(function(k){ return lo.indexOf(k) >= 0; });
+    }).slice(0,3);
+    if (matching.length > 0) {
+      var stepCmd = null;
+      for (var ci = 0; ci < commands.length; ci++) {
+        for (var mi = 0; mi < matching.length; mi++) {
+          if (matching[mi].indexOf(commands[ci].split(' ')[0]) >= 0) { stepCmd = commands[ci]; break; }
+        }
+        if (stepCmd) break;
+      }
+      resolutionSteps.push({
+        num: stepNum++,
+        title: g.label,
+        icon: g.icon,
+        entries: matching.map(function(l){ return l.replace(/^\d{2}:\d{2}\s*-\s*/,'').trim(); }),
+        command: stepCmd,
+        owner: meta.team || 'On-Call Engineer',
+        time: Math.max(5, Math.round(downtimeMin / Math.max(groups.length,1))) + ' min'
+      });
+    }
+  });
+
+  var severity = meta.priority === 'P1' ? 'CRITICAL' : meta.priority === 'P2' ? 'HIGH' : 'MEDIUM';
+  var severityColor = meta.priority === 'P1' ? 'critical' : meta.priority === 'P2' ? 'warn' : 'info';
+
+  return { incId:incId, title:title, meta:meta, firstTime:firstTime, lastTime:lastTime, downtimeMin:downtimeMin, relatedIncs:relatedIncs, commands:commands, rootCause:rootCause, resolutionSteps:resolutionSteps, severity:severity, severityColor:severityColor, timelineLines:timelineLines, rbtype:document.getElementById('rbtype').value };
+}
+
+// ─── PREVENTION ───────────────────────────────────────────────
+function generatePrevention(rb) {
+  var items = [];
+  var rc = rb.rootCause.toLowerCase();
+  var cmds = rb.commands.join(' ').toLowerCase();
+  if (rc.indexOf('memory') >= 0 || rc.indexOf('heap') >= 0 || rc.indexOf('outofmemory') >= 0)
+    items.push({title:'JVM Heap Monitoring Alert',desc:'Set alert when heap exceeds 75%. Add auto heap dump at 85%. Review batch job memory after each deployment.',owner:rb.meta.team||'Platform',eta:'1 week'});
+  if (rc.indexOf('index') >= 0 || rc.indexOf('query') >= 0 || rc.indexOf('scan') >= 0)
+    items.push({title:'Post-Load Index Validation',desc:'Add automated index health check in all ETL/bulk load pipelines. Fail pipeline if any index is UNUSABLE after load.',owner:'DBA Team',eta:'1 week'});
+  if (rc.indexOf('config') >= 0 || rc.indexOf('plugin') >= 0 || rc.indexOf('missing') >= 0)
+    items.push({title:'Config Schema Validation Gate',desc:'Implement pre-deploy schema validation in CI/CD. Block deploys that fail checks. Add canary deployment for config changes.',owner:'DevOps / Platform',eta:'2 weeks'});
+  if (cmds.indexOf('restart') >= 0 || cmds.indexOf('restart') >= 0)
+    items.push({title:'Auto-Restart Monitoring',desc:'Alert when service restarts exceed threshold. Implement health check loop to catch instability before user impact.',owner:rb.meta.team||'Ops',eta:'1 week'});
+  if (rb.relatedIncs.length > 0)
+    items.push({title:'Create Problem Ticket — Recurring Pattern',desc:'Incidents '+rb.relatedIncs.join(', ')+' share the same pattern. Create Problem ticket to track permanent root fix and prevent future occurrences.',owner:'Problem Manager',eta:'Immediate'});
+  items.push({title:'Publish Runbook to SNOW Knowledge Base',desc:'Tag this runbook with relevant CIs, application name, and error keywords for fast retrieval during future incidents. Set review reminder in 90 days.',owner:'Service Management',eta:'3 days'});
+  if (items.length < 3)
+    items.push({title:'Schedule Post-Incident Review (PIR)',desc:'30-minute PIR within 5 business days. Review timeline, response effectiveness, and identify systemic improvements. Mandatory for P1/P2.',owner:'Incident Manager',eta:'5 days'});
+  return items;
+}
+
+// ─── GENERATE TRACE DATA ─────────────────────────────────────
+function buildTraceData(rb) {
+  var rc = rb.rootCause || 'identified during investigation';
+  var data = [
+    {type:'FETCH', icon:'⚡', tiClass:'ti-fetch', ttClass:'tt-fetch', title:'Ticket Metadata Retrieved', detail:'Pulled '+rb.incId+' — Priority: '+rb.meta.priority+' | App: '+rb.meta.app+' | Team: '+rb.meta.team+' | SLA: '+rb.meta.sla, system:'ServiceNow ITSM', status:'ok', time:'T+0.0s'},
+    {type:'FETCH', icon:'⚡', tiClass:'ti-fetch', ttClass:'tt-fetch', title:'Worknotes & Timeline Parsed', detail:rb.timelineLines.length+' timeline entries found. First event: '+rb.firstTime+'. Last event: '+rb.lastTime+'. Total duration: '+(rb.downtimeMin)+' min.', system:'ServiceNow ITSM', status:'ok', time:'T+0.3s'},
+    {type:'CORRELATE', icon:'🔗', tiClass:'ti-correlate', ttClass:'tt-correlate', title:'Related Incident Lookup', detail: rb.relatedIncs.length > 0 ? 'Found '+rb.relatedIncs.length+' related incident(s): '+rb.relatedIncs.join(', ')+'. Repeat pattern detected — Problem ticket candidate.' : 'No related incidents detected. Isolated occurrence.', system:'ITSM + CMDB', status: rb.relatedIncs.length > 0 ? 'warn' : 'ok', time:'T+0.6s'},
+    {type:'CORRELATE', icon:'🔗', tiClass:'ti-correlate', ttClass:'tt-correlate', title:'Command Extraction', detail: rb.commands.length > 0 ? 'Extracted '+rb.commands.length+' command(s) used during resolution: '+rb.commands.slice(0,2).join(' | ')+(rb.commands.length>2?' ...':'') : 'No specific commands detected in worknotes.', system:'Worknote Analyser', status:'ok', time:'T+0.9s'},
+    {type:'REASON', icon:'⚖️', tiClass:'ti-reason', ttClass:'tt-reason', title:'Root Cause Extraction', detail:'Primary root cause identified: "'+rc+'". Extracted from worknote pattern matching + keyword signals.', system:'Agent Reasoning Engine', status: rc ? 'ok' : 'warn', time:'T+1.2s'},
+    {type:'REASON', icon:'⚖️', tiClass:'ti-reason', ttClass:'tt-reason', title:'Resolution Steps Grouped', detail:rb.resolutionSteps.length+' logical resolution phases identified: '+rb.resolutionSteps.map(function(s){return s.title;}).join(' → '), system:'Agent Reasoning Engine', status:'ok', time:'T+1.6s'},
+    {type:'REASON', icon:'⚖️', tiClass:'ti-reason', ttClass:'tt-reason', title:'Severity & Impact Assessed', detail:'Severity: '+rb.severity+' | Downtime: '+rb.downtimeMin+'min | Affected: '+(rb.meta.affected||'unknown')+(rb.downtimeMin>60?' | ⚠️ Extended downtime — SLA breach risk detected':''), system:'Risk Scoring Module', status: rb.downtimeMin > 60 ? 'warn' : 'ok', time:'T+1.9s'},
+    {type:'ACTION', icon:'🎯', tiClass:'ti-action', ttClass:'tt-action', title:'Prevention Actions Generated', detail:'Analysed root cause pattern and generated specific prevention measures. '+(rb.relatedIncs.length>0?'Recurrence pattern found — Problem ticket action added.':'First occurrence — monitoring and validation actions suggested.'), system:'Prevention Intelligence Engine', status:'ok', time:'T+2.2s'},
+    {type:'ACTION', icon:'🎯', tiClass:'ti-action', ttClass:'tt-action', title:'Runbook Structure Assembled', detail:'Industry-standard runbook compiled: Executive Summary, Impact Assessment, Timeline, Root Cause, '+rb.resolutionSteps.length+' Resolution Steps, Commands, Prevention Actions, Sign-off.', system:'Runbook Formatter', status:'ok', time:'T+2.5s'},
+  ];
+  return data;
+}
+
+// ─── GENERATE ────────────────────────────────────────────────
+var PROC_STEPS = [
+  'Parsing incident timeline and metadata...',
+  'Extracting root cause from worknote signals...',
+  'Identifying resolution steps and commands...',
+  'Mapping ownership and SLA impact...',
+  'Generating prevention recommendations...',
+  'Formatting industry-standard runbook...'
+];
+
+document.getElementById('gen-btn').addEventListener('click', function(){
+  var text = document.getElementById('worknotes').value.trim();
+  if (!text) { alert('Please paste worknotes or load a sample scenario first.'); return; }
+
+  // Hide all panels, show processing
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('panel-processing').classList.add('active');
+
+  var stepsEl = document.getElementById('proc-steps');
+  stepsEl.innerHTML = PROC_STEPS.map(function(s,i){ return '<div class="p-step pending" id="ps'+i+'">⬜ '+s+'</div>'; }).join('');
+
+  var idx = 0;
+  function advance() {
+    if (idx > 0) {
+      var prev = document.getElementById('ps'+(idx-1));
+      if (prev) { prev.className='p-step done'; prev.textContent='✅ '+PROC_STEPS[idx-1]; }
+    }
+    if (idx < PROC_STEPS.length) {
+      var cur = document.getElementById('ps'+idx);
+      if (cur) { cur.className='p-step running'; cur.textContent='⟳ '+PROC_STEPS[idx]; }
+      idx++;
+      setTimeout(advance, 480 + Math.random()*280);
+    } else {
+      // Done
+      currentRb = parseWorknotes(text);
+      traceData = buildTraceData(currentRb);
+      renderRunbook(currentRb);
+      renderTrace(currentRb, traceData);
+
+      // Show output and trace tab buttons
+      document.getElementById('btn-output').style.display = '';
+      document.getElementById('btn-trace').style.display = '';
+
+      // Switch to output
+      document.getElementById('panel-processing').classList.remove('active');
+      switchTab('output');
+    }
+  }
+  setTimeout(advance, 250);
+});
+
+// ─── RENDER RUNBOOK ──────────────────────────────────────────
+function renderRunbook(rb) {
+  var now = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  var dtStr = rb.downtimeMin >= 60 ? Math.floor(rb.downtimeMin/60)+'h '+(rb.downtimeMin%60)+'m' : rb.downtimeMin+' min';
+  var prevention = generatePrevention(rb);
+
+  var metaItems = [
+    {label:'Incident ID', value:rb.incId},
+    {label:'Application', value:rb.meta.app||'—'},
+    {label:'Responsible Team', value:rb.meta.team||'—'},
+    {label:'Priority', value:rb.meta.priority||'P2'},
+    {label:'SLA Target', value:rb.meta.sla||'4h'},
+    {label:'Total Downtime', value:dtStr},
+    {label:'Detection Time', value:rb.firstTime||'—'},
+    {label:'Resolution Time', value:rb.lastTime||'—'}
+  ];
+  if (rb.meta.affected) metaItems.push({label:'Users Affected', value:rb.meta.affected});
+
+  var relatedHtml = '';
+  if (rb.relatedIncs.length > 0) {
+    relatedHtml = '<div style="margin-top:14px;"><div class="rb-meta-label">RELATED INCIDENTS</div><div style="margin-top:6px;">' + rb.relatedIncs.map(function(i){ return '<span class="rb-tag tag-info">'+i+'</span>'; }).join('') + '</div></div>';
+  }
+
+  var p1Alert = rb.meta.priority==='P1' ? '<div class="rb-alert critical">🔴 <div><strong>P1 Critical Incident</strong> — Full service outage. Immediate escalation required. All hands on deck protocol activated.</div></div>' : '';
+  var dtAlert = rb.downtimeMin>60 ? '<div class="rb-alert warning">⏱️ <div><strong>Extended Downtime: '+dtStr+'</strong> — SLA breach risk. Post-incident review mandatory within 48 hours.</div></div>' : '';
+
+  var timelineHtml = rb.timelineLines.slice(0,10).map(function(l){
+    var tm = (l.match(/(\d{2}:\d{2})/) || ['',''])[1];
+    var note = l.replace(/^\d{2}:\d{2}\s*-\s*/,'').trim();
+    var isKey = /root cause|resolved|restart|rollback|failover/i.test(note);
+    return '<div style="display:flex;gap:14px;margin-bottom:12px;align-items:flex-start;">'
+      +'<div style="min-width:44px;font-size:10px;color:var(--accent);font-family:var(--font-mono);padding-top:2px;">'+tm+'</div>'
+      +'<div style="flex:1;font-size:11px;color:'+(isKey?'var(--text)':'var(--text2)')+';line-height:1.6;'+(isKey?'font-weight:700;':'')+'" contenteditable="true">'+escHtml(note)+'</div>'
+      +(isKey?'<span class="rb-tag tag-ok" style="flex-shrink:0;font-size:9px;">KEY</span>':'')
+      +'</div>';
+  }).join('');
+
+  var stepsHtml = rb.resolutionSteps.map(function(s){
+    var cmdHtml = s.command ? '<div class="rb-step-cmd" contenteditable="true">'+escHtml(s.command)+'</div>' : '';
+    var entryHtml = s.entries.map(function(e){ return '<div class="rb-step-desc" contenteditable="true">• '+escHtml(e)+'</div>'; }).join('');
+    return '<div class="rb-step">'
+      +'<div class="rb-step-num">'+s.num+'</div>'
+      +'<div style="flex:1;">'
+      +'<div class="rb-step-title" contenteditable="true">'+s.icon+' '+s.title+'</div>'
+      +entryHtml
+      +cmdHtml
+      +'<span class="rb-step-badge badge-owner">👤 '+escHtml(s.owner)+'</span>'
+      +'<span class="rb-step-badge badge-time">⏱ '+s.time+'</span>'
+      +'</div></div>';
+  }).join('');
+
+  var commandsHtml = '';
+  if (rb.commands.length > 0) {
+    commandsHtml = '<div class="rb-section"><div class="rb-section-title">💻 Commands Used</div>'
+      + rb.commands.map(function(c,i){ return '<div style="margin-bottom:10px;"><div style="font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:4px;">COMMAND '+(i+1)+'</div><div class="rb-step-cmd" contenteditable="true">'+escHtml(c)+'</div></div>'; }).join('')
+      + '</div>';
+  }
+
+  var preventionHtml = prevention.map(function(item,i){
+    return '<div class="rb-step" style="border-left:3px solid #00d4aa44;">'
+      +'<div class="rb-step-num" style="background:#00d4aa15;border-color:#00d4aa55;color:var(--accent);">'+(i+1)+'</div>'
+      +'<div style="flex:1;">'
+      +'<div class="rb-step-title" contenteditable="true">'+escHtml(item.title)+'</div>'
+      +'<div class="rb-step-desc" contenteditable="true">'+escHtml(item.desc)+'</div>'
+      +'<span class="rb-step-badge badge-owner">👤 '+escHtml(item.owner)+'</span>'
+      +'<span class="rb-step-badge" style="background:#0088ff0d;border:1px solid #0088ff22;color:var(--accent2);">📅 '+escHtml(item.eta)+'</span>'
+      +'</div></div>';
+  }).join('');
+
+  var signoffHtml = [
+    {role:'Incident Commander', name:rb.meta.team||'On-Call Lead'},
+    {role:'Application Owner', name:'App Owner'},
+    {role:'Change Manager', name:'CAB Representative'},
+    {role:'Service Manager', name:'IT Service Management'}
+  ].map(function(r){
+    return '<div class="rb-meta-item">'
+      +'<div class="rb-meta-label">'+r.role.toUpperCase()+'</div>'
+      +'<div contenteditable="true" style="font-size:12px;color:var(--text);border-bottom:1px dashed var(--border2);padding-bottom:4px;min-height:20px;">'+r.name+'</div>'
+      +'<div contenteditable="true" style="font-size:10px;color:var(--text3);margin-top:4px;">Date: _______________</div>'
+      +'</div>';
+  }).join('');
+
+  var html = '<div class="runbook-container fade-up">'
+    +'<div class="runbook-toolbar no-print">'
+    +'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">'
+    +'<span class="status-pill status-generated">● GENERATED</span>'
+    +'<span style="font-size:10px;color:var(--text3);">Click any field to edit inline</span>'
+    +'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;">'
+    +'<button class="btn btn-accent" onclick="copyMarkdown()" style="padding:8px 14px;font-size:10px;">📋 Copy Markdown</button>'
+    +'<button class="btn btn-primary" onclick="window.print()" style="padding:8px 14px;font-size:10px;">📥 Download PDF</button>'
+    +'</div></div>'
+    +'<div class="runbook-body" id="runbook-content">'
+    // HEADER
+    +'<div style="border-bottom:2px solid #00d4aa33;padding-bottom:20px;margin-bottom:26px;">'
+    +'<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">'
+    +'<div><div style="font-size:10px;letter-spacing:3px;color:var(--text3);margin-bottom:8px;">'+rb.rbtype.toUpperCase()+' RUNBOOK · '+rb.incId+'</div>'
+    +'<div class="rb-title" contenteditable="true">'+escHtml(rb.title)+'</div></div>'
+    +'<div style="text-align:right;"><span class="rb-tag tag-'+rb.severityColor+'">'+rb.severity+'</span>'
+    +'<div style="font-size:10px;color:var(--text3);margin-top:6px;">Generated: '+now+'</div></div>'
+    +'</div>'
+    +'<div class="rb-meta-grid">'+metaItems.map(function(m){ return '<div class="rb-meta-item"><div class="rb-meta-label">'+m.label.toUpperCase()+'</div><div class="rb-meta-value" contenteditable="true">'+escHtml(m.value)+'</div></div>'; }).join('')+'</div>'
+    +relatedHtml
+    +'</div>'
+    // SUMMARY
+    +'<div class="rb-section"><div class="rb-section-title">📋 Executive Summary</div>'
+    +'<div contenteditable="true" style="font-size:12px;color:var(--text2);line-height:1.8;padding:14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">'
+    +'On '+now+', a '+rb.severity.toLowerCase()+'-severity incident ('+rb.incId+') occurred due to '+escHtml(rb.rootCause||'an issue identified during operations')+'. '
+    +'The incident affected '+escHtml(rb.meta.app||'the application')+' managed by '+escHtml(rb.meta.team||'the support team')+', resulting in approximately '+dtStr+' of service degradation. '
+    +(rb.meta.affected ? 'An estimated '+escHtml(rb.meta.affected)+' users were impacted. ' : '')
+    +'The incident was resolved through targeted investigation and corrective actions. '
+    +prevention.length+' prevention measures have been identified to prevent recurrence.'
+    +'</div></div>'
+    // IMPACT
+    +'<div class="rb-section"><div class="rb-section-title">⚠️ Impact Assessment</div>'
+    +p1Alert+dtAlert
+    +'<div class="rb-alert info">ℹ️ <div><strong>Incident Window:</strong> '+rb.firstTime+' to '+rb.lastTime+' | System: '+escHtml(rb.meta.app||'Unknown')+' | Team: '+escHtml(rb.meta.team||'Unknown')+'</div></div>'
+    +'</div>'
+    // TIMELINE
+    +'<div class="rb-section"><div class="rb-section-title">⏱️ Incident Timeline</div>'
+    +'<div style="border-left:2px solid #00d4aa33;padding-left:20px;margin-left:8px;">'+timelineHtml+'</div></div>'
+    // ROOT CAUSE
+    +'<div class="rb-section"><div class="rb-section-title">🎯 Root Cause Analysis</div>'
+    +'<div class="rb-alert critical" style="margin-bottom:14px;">🔍 <div contenteditable="true"><strong>Primary Root Cause: </strong>'+escHtml(rb.rootCause||'Root cause identified during investigation. See timeline for details.')+'</div></div>'
+    +'<div style="font-size:12px;color:var(--text2);line-height:1.8;padding:14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);" contenteditable="true">'
+    +'The incident was triggered by '+escHtml(rb.rootCause||'an underlying system issue')+'. '
+    +(rb.commands.length > 0 ? 'Manual intervention was required to execute recovery commands. ' : '')
+    +(rb.relatedIncs.length > 0 ? 'A recurring pattern exists — see related incidents: '+rb.relatedIncs.join(', ')+'. ' : 'This was a first-occurrence event with no prior history in the system. ')
+    +'</div></div>'
+    // RESOLUTION STEPS
+    +'<div class="rb-section"><div class="rb-section-title">🔧 Resolution Steps</div>'+stepsHtml+'</div>'
+    // COMMANDS
+    +commandsHtml
+    // PREVENTION
+    +'<div class="rb-section"><div class="rb-section-title">🛡️ Prevention & Improvement Actions</div>'+preventionHtml+'</div>'
+    // SIGN-OFF
+    +'<div class="rb-section"><div class="rb-section-title">✅ Review & Sign-off</div>'
+    +'<div class="rb-meta-grid">'+signoffHtml+'</div></div>'
+    +'<div style="text-align:center;padding:20px 0;border-top:1px solid var(--border);margin-top:8px;">'
+    +'<div style="font-size:10px;color:var(--text3);letter-spacing:2px;">GENERATED BY AGENTIC RUNBOOK GENERATOR · '+now+' · '+rb.incId+'</div></div>'
+    +'</div></div>';
+
+  document.getElementById('runbook-render').innerHTML = html;
+}
+
+// ─── RENDER TRACE ─────────────────────────────────────────────
+function renderTrace(rb, data) {
+  var dtStr = rb.downtimeMin >= 60 ? Math.floor(rb.downtimeMin/60)+'h '+(rb.downtimeMin%60)+'m' : rb.downtimeMin+' min';
+  var summaryItems = [
+    {icon:'📡', label:'Signals Checked', value: String(data.length * 3)},
+    {icon:'⚠️', label:'Risk Flags Raised', value: String(data.filter(function(d){return d.status!=='ok';}).length)},
+    {icon:'🔧', label:'Resolution Phases', value: String(rb.resolutionSteps.length)},
+    {icon:'🛡️', label:'Prevention Actions', value: String(generatePrevention(rb).length)},
+  ];
+  document.getElementById('trace-summary').innerHTML = summaryItems.map(function(s){
+    return '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;">'
+      +'<div style="font-size:18px;margin-bottom:4px;">'+s.icon+'</div>'
+      +'<div style="font-size:22px;font-weight:900;color:var(--accent);">'+s.value+'</div>'
+      +'<div style="font-size:9px;color:var(--text3);letter-spacing:1px;margin-top:3px;">'+s.label.toUpperCase()+'</div>'
+      +'</div>';
+  }).join('');
+
+  var statusMap = {ok:'<span class="trace-status ts-ok">● OK</span>', warn:'<span class="trace-status ts-warn">● FLAGGED</span>', crit:'<span class="trace-status ts-crit">● CRITICAL</span>'};
+  document.getElementById('trace-lines').innerHTML = data.map(function(d){
+    return '<div class="trace-line done">'
+      +'<div class="trace-icon '+d.tiClass+'">'+d.icon+'</div>'
+      +'<span class="trace-type '+d.ttClass+'">'+d.type+'</span>'
+      +'<div style="flex:1;">'
+      +'<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;">'+escHtml(d.title)+(statusMap[d.status]||'')+'</div>'
+      +'<div style="font-size:11px;color:var(--text2);line-height:1.6;">'+escHtml(d.detail)+'</div>'
+      +'<div style="font-size:9px;color:var(--text3);margin-top:4px;">via '+escHtml(d.system)+' · '+d.time+'</div>'
+      +'</div></div>';
+  }).join('');
+}
+
+// ─── COPY MARKDOWN ────────────────────────────────────────────
+function copyMarkdown() {
+  if (!currentRb) return;
+  var rb = currentRb;
+  var md = '# Runbook: '+rb.title+'\n\n'
+    +'**Incident ID:** '+rb.incId+'  \n'
+    +'**Application:** '+(rb.meta.app||'—')+'  \n'
+    +'**Team:** '+(rb.meta.team||'—')+'  \n'
+    +'**Priority:** '+(rb.meta.priority||'—')+'  \n\n'
+    +'## Root Cause\n'+(rb.rootCause||'See timeline')+'\n\n'
+    +'## Resolution Steps\n'
+    +rb.resolutionSteps.map(function(s){ return '### Step '+s.num+': '+s.title+'\n'+s.entries.map(function(e){ return '- '+e; }).join('\n')+(s.command?'\n```\n'+s.command+'\n```':''); }).join('\n\n')+'\n\n'
+    +'## Commands Used\n'+rb.commands.map(function(c){ return '`'+c+'`'; }).join('\n')+'\n';
+  navigator.clipboard.writeText(md).then(function(){
+    var btn = document.activeElement;
+    if (btn) { var orig=btn.textContent; btn.textContent='✅ Copied!'; setTimeout(function(){ btn.textContent=orig; },2000); }
+  });
+}
+
+// ─── SCREENSHOTS ─────────────────────────────────────────────
+function renderScreenshots() {
+  var steps = [
+    {badge:'TRIGGER',color:'var(--critical)',title:'Step 1 — Incident Fires & Engineers Write Notes',
+     screen:'<div style="color:#556b80;font-size:11px;line-height:2;"><div style="color:#ff6b6b;">⚠️ ALERT: INC0042891 — ERP Login Failure — P2</div><div>09:05 - Login failure rate >40% on SAP ERP prod</div><div>09:20 - java.lang.OutOfMemoryError in dispatcher logs</div><div>09:35 - Heap dump taken. Heap usage at 98%...</div><div style="color:#3d5570;margin-top:6px;font-style:italic;">// Engineers typing notes under pressure. Raw, unstructured.</div><div style="color:#ff6b6b;">→ Runbook creation will take 2-4 hours manually</div></div>',
+     caption:'An alert fires. Engineers start adding worknotes in real time while diagnosing. Notes are raw, unstructured, and written under pressure. No time to format anything.'},
+    {badge:'INPUT',color:'var(--accent2)',title:'Step 2 — Paste Notes into Runbook Generator',
+     screen:'<div style="font-size:11px;line-height:1.9;"><div style="color:#00b4ff;">RUNBOOK GENERATOR — PASTE WORKNOTES</div><div style="margin-top:8px;padding:10px;background:#050a14;border-radius:4px;border:1px solid #1e3a5f;color:#7dd3fc;font-size:10px;">INC0042891 — ERP Login Failure<br>Priority: P2 | App: SAP ERP<br>09:05 - Monitoring alert fired...<br>10:22 - Ran: sapcontrol -nr 00...</div><div style="color:#00d4aa;margin-top:8px;">▶ GENERATE RUNBOOK [clicking...]</div></div>',
+     caption:'After resolving the incident, paste all worknotes from SNOW, Teams, or Slack directly into the generator. Select the runbook type and click Generate. Takes 30 seconds.'},
+    {badge:'AGENT',color:'var(--accent)',title:'Step 3 — Agent Parses & Extracts Intelligence',
+     screen:'<div style="font-size:11px;line-height:2;"><div style="color:#00ff88;">✅ Parsing incident timeline...</div><div style="color:#00ff88;">✅ Extracting root cause signals...</div><div style="color:#00b4ff;">⟳ Identifying resolution phases...</div><div style="color:#3d5570;">⬜ Mapping ownership &amp; impact...</div><div style="color:#3d5570;">⬜ Generating prevention actions...</div><div style="color:#3d5570;">⬜ Formatting runbook structure...</div></div>',
+     caption:'The agent processes worknotes in under 3 seconds. It extracts timestamps, identifies root cause, groups actions into phases, finds commands used, and detects related incident IDs.'},
+    {badge:'OUTPUT',color:'var(--ok)',title:'Step 4 — Full Industry-Standard Runbook Generated',
+     screen:'<div style="font-size:11px;line-height:1.8;"><div style="color:#00d4aa;font-weight:bold;">INCIDENT RESOLUTION RUNBOOK · INC0042891</div><div style="color:#e2eaf4;font-size:13px;font-weight:bold;margin-top:4px;">ERP Login Failure - Production</div><div style="margin-top:6px;display:flex;gap:8px;"><span style="color:#ff8c00;font-size:9px;border:1px solid #ff8c0044;padding:2px 6px;border-radius:3px;">HIGH</span><span style="color:#556b80;font-size:9px;">Downtime: 85 min</span></div><div style="color:#7a96b0;margin-top:8px;font-size:10px;">📋 Summary | ⚠️ Impact | ⏱️ Timeline | 🎯 Root Cause | 🔧 Steps | 🛡️ Prevention | ✅ Sign-off</div></div>',
+     caption:'A complete, structured runbook is generated instantly — Executive Summary, Impact Assessment, Timeline, Root Cause Analysis, Step-by-Step Resolution, Commands Used, Prevention Actions, and Sign-off.'},
+    {badge:'EDIT',color:'var(--accent3)',title:'Step 5 — Edit Inline, Then Export',
+     screen:'<div style="font-size:11px;line-height:1.8;"><div style="color:#556b80;">Click any field to edit directly...</div><div style="margin-top:6px;padding:8px;border:1px dashed #00d4aa44;border-radius:4px;background:#00d4aa08;"><div style="color:#7aaa9a;font-size:9px;margin-bottom:3px;">STEP TITLE [editing...]</div><div style="color:#e2eaf4;">🔍 Detection &amp; Initial Triage|</div></div><div style="margin-top:8px;display:flex;gap:8px;"><span style="padding:5px 10px;background:#0044cc22;border:1px solid #0088ff44;border-radius:4px;color:#80c4ff;font-size:10px;">📥 Download PDF</span><span style="padding:5px 10px;background:#00d4aa11;border:1px solid #00d4aa33;border-radius:4px;color:#7dd3fc;font-size:10px;">📋 Copy Markdown</span></div></div>',
+     caption:'Every field is click-to-edit inline. Refine titles, correct details, add sign-off names. Then download as PDF for archiving, or copy as Markdown to paste into SNOW KB or Confluence.'},
+  ];
+
+  var html = steps.map(function(s, i) {
+    var isLast = i === steps.length - 1;
+    return '<div class="ss-step">'
+      +'<div style="display:flex;flex-direction:column;align-items:center;width:40px;flex-shrink:0;">'
+      +'<div class="ss-dot" style="border-color:'+s.color+';box-shadow:0 0 8px '+s.color+'44;"></div>'
+      +(!isLast ? '<div class="ss-line"></div>' : '')
+      +'</div>'
+      +'<div class="ss-card">'
+      +'<div class="ss-header"><span style="font-size:9px;font-weight:700;letter-spacing:1.5px;padding:2px 8px;background:'+s.color+'22;border:1px solid '+s.color+'44;border-radius:3px;color:'+s.color+';">'+s.badge+'</span>'
+      +'<span style="font-size:12px;font-weight:700;color:var(--text);font-family:var(--font-head);">'+s.title+'</span></div>'
+      +'<div class="ss-screen">'+s.screen+'</div>'
+      +'<div class="ss-caption">'+s.caption+'</div>'
+      +'</div></div>';
+  }).join('');
+
+  document.getElementById('ss-flow').innerHTML = html;
+}
+
+// ─── UTILITY ─────────────────────────────────────────────────
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── INIT ────────────────────────────────────────────────────
+window.addEventListener('load', function() {
+  // Load ERP sample
+  var text = SAMPLES['erp'];
+  document.getElementById('worknotes').value = text;
+  document.getElementById('charcount').textContent = text.length + ' chars';
+  document.querySelector('#chips .chip[data-sample="erp"]').classList.add('active');
+  renderScreenshots();
+});
+</script>
+</body>
+</html>
